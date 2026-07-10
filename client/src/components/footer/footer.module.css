@@ -1,0 +1,7 @@
+.copy {
+  font-size: 1.7rem;
+}
+
+footer span:not(.copy) {
+  font-size: 1.2rem;
+}

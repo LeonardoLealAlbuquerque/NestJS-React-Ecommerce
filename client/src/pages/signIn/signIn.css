@@ -1,0 +1,104 @@
+.signin-container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  height: 100vh;          
+}
+
+.form-container {
+  display: flex;
+  justify-content: center; 
+  align-items: center;     
+  height: 100vh;          
+}
+
+.signin-container .content {
+  gap: 15px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  width: 400px;
+  height: 500px;
+  padding: 40px;
+  border: 5px solid #555;
+  border-radius: 20px;
+  transition: 0.5s;
+}
+
+.signin-container .content:hover {
+    border: 5px solid #ba4de3;
+    box-shadow: 0 0 20px #ba4de3, inset 0 0 20px #ba4de3;
+}
+
+.input {
+  outline: none;
+  padding: 16px 20px;
+  width: 100%;
+  border-radius: 5px;
+  font-size: 16px;
+  background: transparent;
+  border: 2px solid #555;
+  outline: none;
+  box-shadow: none;
+  transition: 0.2s;
+  color: #555;
+}
+
+.input:hover{
+    border: 2px solid #BA4DE3;
+    box-shadow: 0 0 10px #BA4DE3, inset 0 0 10px #BA4DE3;
+}
+
+.labelTitle {
+  font-size: 30px;
+  padding-bottom: 5px;
+  font-weight: 800;
+  color: #ba4de3;
+  transition: 0.5s;
+}
+
+.labelSignin {
+  font-size: 16px;
+  color: #676767;
+}
+
+.labelSignin strong {
+  cursor: pointer;
+}
+
+.labelSignin strong a {
+  margin-top: -5px;
+  text-decoration: none;
+  color: #ba4de3;
+  transition: 0.5s;
+}
+
+.labelSignin strong a {
+  margin-top: -5px;
+  text-decoration: none;
+  color: #ba4de3;
+  transition: 0.5s;
+}
+
+.labelError {
+  font-size: 14px;
+  color: red;
+}
+
+.buttonForm {
+  background-color: #ba4de3;
+  outline: none;
+  border: none;
+  color: #262626;
+  padding: 16px 20px;
+  border-radius: 5px;
+  width: 100%;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 16px;
+  max-width: 350px;
+  transition: 0.3s;
+}
