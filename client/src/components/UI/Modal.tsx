@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 
@@ -8,7 +9,19 @@ function Overlay() {
   return <div className={`${s.overlay}`}></div>;
 }
 
-function OverlayContent({ children, mob, onDismiss }) {
+type OverlayContentProps = {
+  children: ReactNode;
+  mob: boolean;
+  onDismiss: () => void;
+};
+
+type ModalProps = {
+  children: ReactNode;
+  isMob?: boolean;
+  onDismiss: () => void;
+};
+
+function OverlayContent({ children, mob, onDismiss }: OverlayContentProps) {
   return (
     <>
       <Overlay />
@@ -26,7 +39,10 @@ function OverlayContent({ children, mob, onDismiss }) {
   );
 }
 
-export default function Modal({ children, isMob, onDismiss }: any) {
+export default function Modal({ children, isMob = false, onDismiss }: ModalProps) {
+  const overlay = document.querySelector("#overlay");
+  if (!overlay) return null;
+
   return createPortal(
     <OverlayContent
       mob={isMob}
@@ -34,10 +50,6 @@ export default function Modal({ children, isMob, onDismiss }: any) {
     >
       {children}
     </OverlayContent>,
-    document.querySelector("#overlay")
+    overlay
   );
-}
-
-Modal.defaultProps = {
-  isMob: false
 }

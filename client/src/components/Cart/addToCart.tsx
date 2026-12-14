@@ -6,32 +6,35 @@ import CartIcon from '../../icons/cartIcon';
 import type { ICartItem } from '../../interfaces/ICartItem';
 
 interface IAddToCartProps {
-  item: ICartItem,
+  item: ICartItem;
   quantity: number;
-  action?: string;
+  disabled: boolean;
 }
 
-export default function AddToCart({ item, quantity, action }: IAddToCartProps) {
-  const { items, addItem, removeItem } = useMyContext(CartContext);
+export default function AddToCart({
+  item,
+  quantity,
+  disabled,
+}: IAddToCartProps) {
+  const { addItem } = useMyContext(CartContext);
 
   const addToCartHandler = () => {
-    if (quantity === 0) return;
-
-    const newItem = { ...item, quantity: quantity };
-
-    if (action === 'inc') {
-      addItem(newItem);
-    } else if (action === 'dec') {
-      if (items.length > 0) {
-        removeItem(newItem);
-      } else {
-        addItem(newItem);
-      }
-    }
-  }
+    if (disabled || quantity < 1) return;
+    addItem({ ...item, quantity });
+  };
 
   return (
-    <button className={`noBtn ${s.addToCartBtn}`} onClick={addToCartHandler}>
+    <button
+      type="button"
+      className={`noBtn ${s.addToCartBtn}`}
+      onClick={addToCartHandler}
+      disabled={disabled}
+      aria-label={
+        disabled
+          ? "Produto indisponível"
+          : `Adicionar ${quantity} unidade(s) ao carrinho`
+      }
+    >
       <span className={s.cartIcon}>
         <CartIcon fill={`#fff`} />
       </span>

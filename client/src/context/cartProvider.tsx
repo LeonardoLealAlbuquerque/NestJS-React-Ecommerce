@@ -1,115 +1,126 @@
-import { useReducer, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import CartContext from "./cart-context";
-import type { ICart } from "../interfaces/ICart";
+import type { ICartSummary, ICartSummaryItem } from "../interfaces/ICart";
 import type { ICartItem } from "../interfaces/ICartItem";
+import { toast } from "sonner";
+import {
+  addCartItem,
+  getCart,
+  removeCartItem,
+  updateCartItem,
+} from "../services/cart";
 
-const defaultContext: ICart = {
+const emptyCart: ICartSummary = {
+  id: "",
+  totalItems: 0,
+  totalPrice: null,
   items: [],
-  totalQuantity: 0,
-  totalAmount: 0,
-  isCartShowing: false
 };
 
-interface IAction {
-  type: string;
-  data: ICartItem
+function toCartItem(item: ICartSummaryItem): ICartItem {
+  return {
+    id: item.productId,
+    name: item.productName,
+    quantity: item.quantity,
+    image: item.image,
+    stock: item.stock,
+  };
 }
 
-const cartReducer = (state: ICart, action:IAction) => {
-  const { type, data } = action;
-  switch (type) {
-    case "ADD":
-      let newItems, totalQt, totalAmt;
+export default function CartProvider({ children }: { children: ReactNode }) {
+  const [cart, setCart] = useState(emptyCart);
+  const [cartError, setCartError] = useState<string | null>(null);
+  const cartVersion = useRef(0);
 
-      // check if cart empty, add
-      let itemIndex = state.items.findIndex((item) => item.id === data.id);
-      let currentItem = state.items[itemIndex];
+  useEffect(() => {
+    let active = true;
+    const initialVersion = cartVersion.current;
 
-      if (itemIndex !== -1) {
-        // update existing item count and cart total quantity
-        let updatedItem = {
-          ...currentItem,
-          quantity: currentItem.quantity + data.quantity,
-        };
-        // copy items array
-        newItems = [...state.items];
-        newItems[itemIndex] = updatedItem;
-      } else {
-        newItems = [...state.items, data];
-      }
-
-      totalQt = state.totalQuantity + data.quantity;
-      totalAmt = state.totalAmount + data.currentPrice * data.quantity;
-
-      return {
-        ...state,
-        items: newItems,
-        totalQuantity: totalQt,
-        totalAmount: totalAmt,
-      };
-    case "REMOVE":
-      let { id, quantity } = data;
-      let index = state.items.findIndex((item) => item.id === id);
-
-      let current = state.items[index];
-      if (index !== -1) {
-        let newItems, totalQt, totalAmt;
-        let countDiff = current.quantity - quantity;
-
-        totalAmt = state.totalAmount - countDiff * current.currentPrice;
-
-        if (current.quantity === 1 || type === "REMOVE") {
-          // remove item entirely f rom cart
-          totalQt = 0;
-          (totalAmt = state.totalAmount - current.currentPrice * current.quantity);
-          newItems = state.items.filter((item) => item.id !== current.id);
-        } else {
-          // reduce item count
-          let newItem = {
-            ...current,
-            quantity: quantity,
-          };
-          newItems = [...state.items];
-          newItems[index] = newItem;
-
-          totalQt = state.totalQuantity - countDiff;
+    getCart()
+      .then((cart) => {
+        if (active && initialVersion === cartVersion.current) {
+          setCart(cart);
+          setCartError(null);
         }
-        return {
-          ...state,
-          items: newItems,
-          totalAmount: totalAmt,
-          totalQuantity: totalQt,
-        };
-      } else {
-        return state;
-      }
-  }
-  return defaultContext;
-};
+      })
+      .catch(() => {
+        if (active) {
+          setCartError("Não foi possível carregar o carrinho.");
+        }
+      });
 
-export default function CartProvider({ children }:{children: ReactNode}) {
-  const [cartState, cartDispatcher] = useReducer(cartReducer, defaultContext);
+    return () => {
+      active = false;
+    };
+  }, []);
 
-  const addToCartHandler = (item: ICartItem) => {
-    cartDispatcher({ type: "ADD", data: item });
+  const addToCartHandler = async (item: ICartItem) => {
+    try {
+      const cart = await addCartItem({ productId: item.id, quantity: item.quantity });
+      cartVersion.current += 1;
+      setCart(cart);
+      setCartError(null);
+      toast.success("Produto adicionado ao carrinho.");
+    } catch {
+      toast.error("Não foi possível adicionar o produto ao carrinho.");
+    }
   };
 
-  const removeFromCartHandler = (item: ICartItem) => {
-    cartDispatcher({ type: "REMOVE", data: item }); 
+  const setItemQuantityHandler = async (item: ICartItem, quantity: number) => {
+    if (!Number.isInteger(quantity) || quantity < 1 || quantity > item.stock) {
+      return;
+    }
+
+    const cartItem = cart.items.find((entry) => entry.productId === item.id);
+    if (!cartItem) {
+      toast.error("Não foi possível encontrar o produto no carrinho.");
+      return;
+    }
+
+    try {
+      const updatedCart = await updateCartItem(cartItem.id, { quantity });
+      cartVersion.current += 1;
+      setCart(updatedCart);
+      setCartError(null);
+      toast.success("Quantidade do produto atualizada.");
+    } catch {
+      toast.error("Não foi possível atualizar a quantidade do produto.");
+    }
   };
 
-  const onDelete = (item: ICartItem) =>{
-    cartDispatcher({type: "DELETE" , data: item})
-  }
+  const removeFromCartHandler = async (item: ICartItem) => {
+    const cartItem = cart.items.find((entry) => entry.productId === item.id);
+    if (!cartItem) {
+      toast.error("Não foi possível encontrar o produto no carrinho.");
+      return;
+    }
+
+    try {
+      const updatedCart = await removeCartItem(cartItem.id);
+      cartVersion.current += 1;
+      setCart(updatedCart);
+      setCartError(null);
+      toast.success("Produto removido do carrinho.");
+    } catch {
+      toast.error("Não foi possível remover o produto do carrinho.");
+    }
+  };
+
+  const clearCartHandler = () => {
+    cartVersion.current += 1;
+    setCart(emptyCart);
+    setCartError(null);
+  };
 
   const cartContext = {
-    items: cartState.items,
-    isCartShowing: cartState.isCartShowing,
-    totalQuantity: cartState.totalQuantity,
-    totalAmount: cartState.totalAmount,
+    items: cart.items.map(toCartItem),
+    totalQuantity: cart.totalItems,
+    summary: cart,
+    cartError,
     addItem: addToCartHandler,
+    setItemQuantity: setItemQuantityHandler,
     removeItem: removeFromCartHandler,
-    onDelete: onDelete
+    clearCart: clearCartHandler,
   };
 
   return (

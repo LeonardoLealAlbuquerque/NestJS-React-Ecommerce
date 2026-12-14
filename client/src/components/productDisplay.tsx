@@ -32,7 +32,7 @@ export default function ProductDisplay(props: IAddToCartProps) {
   return (
     <div className={`${s.productDisplayWrapper} ${props?.lb && s.lbx}`}>
       <div className={`${s.productMain}`} onClick={lightboxHandler}>
-        <img src={mainSrc} alt={`Product ${selectedItem}`} />
+        <img src={mainSrc} alt={`Imagem ${selectedItem} do produto`} />
       </div>
       {props.images ? props.images.length > 1 && (
         <ArrowNav

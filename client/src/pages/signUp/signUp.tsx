@@ -1,6 +1,8 @@
 import { Controller, useForm, type SubmitHandler } from "react-hook-form";
 import { Link, useNavigate } from "react-router-dom";
 import { createUserRequest } from "../../services/user";
+import { toast } from "sonner";
+import "../signIn/signIn.css";
 
 interface IFormInput {
   name: string;
@@ -11,7 +13,7 @@ interface IFormInput {
 const SignUp = () => {
   const navigate = useNavigate();
 
-  const { control, handleSubmit, setError, clearErrors } = useForm({
+  const { control, handleSubmit } = useForm<IFormInput>({
     defaultValues: {
       name: "",
       email: "",
@@ -23,35 +25,55 @@ const SignUp = () => {
     try {
       await createUserRequest(values);
 
+      toast.success("Cadastro realizado com sucesso.");
       navigate("/signIn");
     } catch {
-      setError("root", {
-        message: "Dados inválidos",
-      });
+      toast.error("Não foi possível concluir o cadastro. Verifique os dados e tente novamente.");
     }
   };
 
   return (
-    <form className="signin-container" onSubmit={handleSubmit(onSubmit)}>
-      <div className="content">
-        <label className="labelTitle">Cadastro</label>
+    <form
+      className="signin-page"
+      aria-labelledby="signup-title"
+      onSubmit={handleSubmit(onSubmit)}
+    >
+      <div className="signin-card">
+        <header className="signin-heading">
+          <span className="signin-eyebrow">Cadastro</span>
+          <h1 id="signup-title">Crie sua conta</h1>
+          <p>Cadastre-se para começar suas compras.</p>
+        </header>
 
         <Controller
           name="name"
           control={control}
           rules={{ required: "Nome é obrigatório" }}
           render={({ field, fieldState }) => (
-            <>
+            <div className="signin-field">
+              <label htmlFor="signup-name">Nome</label>
               <input
                 {...field}
-                className="input"
-                type="name"
-                placeholder="Digite seu Nome"
+                id="signup-name"
+                className="signin-input"
+                type="text"
+                autoComplete="name"
+                aria-invalid={Boolean(fieldState.error)}
+                aria-describedby={
+                  fieldState.error ? "signup-name-error" : undefined
+                }
+                placeholder="Seu nome"
               />
               {fieldState.error && (
-                <span className="labelError">{fieldState.error.message}</span>
+                <span
+                  className="signin-error"
+                  id="signup-name-error"
+                  role="alert"
+                >
+                  {fieldState.error.message}
+                </span>
               )}
-            </>
+            </div>
           )}
         />
         <Controller
@@ -59,17 +81,30 @@ const SignUp = () => {
           control={control}
           rules={{ required: "Email é obrigatório" }}
           render={({ field, fieldState }) => (
-            <>
+            <div className="signin-field">
+              <label htmlFor="signup-email">Email</label>
               <input
                 {...field}
-                className="input"
+                id="signup-email"
+                className="signin-input"
                 type="email"
-                placeholder="Digite seu Email"
+                autoComplete="email"
+                aria-invalid={Boolean(fieldState.error)}
+                aria-describedby={
+                  fieldState.error ? "signup-email-error" : undefined
+                }
+                placeholder="voce@exemplo.com"
               />
               {fieldState.error && (
-                <span className="labelError">{fieldState.error.message}</span>
+                <span
+                  className="signin-error"
+                  id="signup-email-error"
+                  role="alert"
+                >
+                  {fieldState.error.message}
+                </span>
               )}
-            </>
+            </div>
           )}
         />
 
@@ -78,33 +113,41 @@ const SignUp = () => {
           control={control}
           rules={{ required: "Senha é obrigatória" }}
           render={({ field, fieldState }) => (
-            <>
+            <div className="signin-field">
+              <label htmlFor="signup-password">Senha</label>
               <input
                 {...field}
-                className="input"
+                id="signup-password"
+                className="signin-input"
                 type="password"
-                placeholder="Digite sua Senha"
-                onChange={(e) => {
-                  field.onChange(e);
-                  clearErrors("root");
-                }}
+                autoComplete="new-password"
+                aria-invalid={Boolean(fieldState.error)}
+                aria-describedby={
+                  fieldState.error ? "signup-password-error" : undefined
+                }
+                placeholder="Crie uma senha"
               />
               {fieldState.error && (
-                <span className="labelError">{fieldState.error.message}</span>
+                <span
+                  className="signin-error"
+                  id="signup-password-error"
+                  role="alert"
+                >
+                  {fieldState.error.message}
+                </span>
               )}
-            </>
+            </div>
           )}
         />
 
-        <button className="buttonForm" type="submit">
+        <button className="signin-submit" type="submit">
           Cadastrar
         </button>
 
-        <label className="labelSignin">
-          <strong>
-            <Link to="/signin">&nbsp;Entrar</Link>
-          </strong>
-        </label>
+        <p className="signin-footer">
+          Já tem uma conta?
+          <Link to="/signin">Entrar</Link>
+        </p>
       </div>
     </form>
   );

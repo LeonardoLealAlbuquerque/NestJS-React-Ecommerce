@@ -1,9 +1,9 @@
 export interface IProfile {
     id: string;
     name: string;
-    cpf: string;
-    birthDate: string;
-    phone: string;
+    cpf: string | null;
+    birthDate: string | null;
+    phone: string | null;
 
     createdAt: string;
     createdBy: string;
@@ -16,37 +16,41 @@ export interface IProfile {
     };
 
     emergencyContact?: {
-        name: string;
-        telephone: string;
-        kinship: string;
-    };
+        name: string | null;
+        phone: string | null;
+        relationship: string | null;
+    } | null;
 
     address?: {
-        street: string;
-        city: string;
-        state: string;
-        zipCode: string;
-    };
+        street: string | null;
+        number: string | null;
+        district: string | null;
+        city: string | null;
+        state: string | null;
+        zipCode: string | null;
+        cep: string | null;
+    } | null;
 }
 
-export interface ICreateProfileInput {
-    name: string;
-    cpf: string;
-    birthDate: string;
-    phone: string;
+export interface IUpdateProfileInput {
+    name?: string;
+    cpf?: string | null;
+    birthDate?: string | null;
+    phone?: string | null;
 
     emergencyContact?: {
-        name: string;
-        telephone: string;
-        kinship: string;
-    };
+        name: string | null;
+        phone: string | null;
+        relationship: string | null;
+    } | null;
 
     address?: {
-        street: string;
-        city: string;
-        state: string;
-        zipCode: string;
-    };
+        street: string | null;
+        number: string | null;
+        district: string | null;
+        city: string | null;
+        state: string | null;
+        zipCode: string | null;
+        cep: string | null;
+    } | null;
 }
-
-export type IUpdateProfileInput = Partial<ICreateProfileInput>;

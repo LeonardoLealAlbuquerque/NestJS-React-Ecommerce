@@ -2,6 +2,7 @@ import { Controller, useForm, type SubmitHandler } from "react-hook-form";
 import { Link, useNavigate } from "react-router-dom";
 import { loginRequest } from "../../services/auth";
 import { useAuth } from "../../context/authContext";
+import { toast } from "sonner";
 import "./signIn.css";
 
 interface IFormInput {
@@ -13,7 +14,7 @@ const Signin = () => {
   const navigate = useNavigate();
   const { login } = useAuth();
 
-  const { control, handleSubmit, setError, clearErrors } = useForm({
+  const { control, handleSubmit } = useForm<IFormInput>({
     defaultValues: {
       email: "",
       password: "",
@@ -26,35 +27,55 @@ const Signin = () => {
 
       login(data.accessToken, data.refreshToken);
 
+      toast.success("Login realizado com sucesso.");
       navigate("/home");
     } catch {
-      setError("root", {
-        message: "Email ou senha inválidos",
-      });
+      toast.error("Email ou senha inválidos.");
     }
   };
 
   return (
-    <form className="signin-container" onSubmit={handleSubmit(onSubmit)}>
-      <div className="content">
-        <label className="labelTitle">LOGIN</label>
+    <form
+      className="signin-page"
+      aria-labelledby="signin-title"
+      onSubmit={handleSubmit(onSubmit)}
+    >
+      <div className="signin-card">
+        <header className="signin-heading">
+          <span className="signin-eyebrow">Sua loja online</span>
+          <h1 id="signin-title">Bem-vindo de volta</h1>
+          <p>Entre para continuar suas compras.</p>
+        </header>
 
         <Controller
           name="email"
           control={control}
           rules={{ required: "Email é obrigatório" }}
           render={({ field, fieldState }) => (
-            <>
+            <div className="signin-field">
+              <label htmlFor="signin-email">Email</label>
               <input
                 {...field}
-                className="input"
+                id="signin-email"
+                className="signin-input"
                 type="email"
-                placeholder="Digite seu Email"
+                autoComplete="email"
+                aria-invalid={Boolean(fieldState.error)}
+                aria-describedby={
+                  fieldState.error ? "signin-email-error" : undefined
+                }
+                placeholder="voce@exemplo.com"
               />
               {fieldState.error && (
-                <span className="labelError">{fieldState.error.message}</span>
+                <span
+                  className="signin-error"
+                  id="signin-email-error"
+                  role="alert"
+                >
+                  {fieldState.error.message}
+                </span>
               )}
-            </>
+            </div>
           )}
         />
 
@@ -63,34 +84,41 @@ const Signin = () => {
           control={control}
           rules={{ required: "Senha é obrigatória" }}
           render={({ field, fieldState }) => (
-            <>
+            <div className="signin-field">
+              <label htmlFor="signin-password">Senha</label>
               <input
                 {...field}
-                className="input"
+                id="signin-password"
+                className="signin-input"
                 type="password"
-                placeholder="Digite sua Senha"
-                onChange={(e) => {
-                  field.onChange(e);
-                  clearErrors("root");
-                }}
+                autoComplete="current-password"
+                aria-invalid={Boolean(fieldState.error)}
+                aria-describedby={
+                  fieldState.error ? "signin-password-error" : undefined
+                }
+                placeholder="Digite sua senha"
               />
               {fieldState.error && (
-                <span className="labelError">{fieldState.error.message}</span>
+                <span
+                  className="signin-error"
+                  id="signin-password-error"
+                  role="alert"
+                >
+                  {fieldState.error.message}
+                </span>
               )}
-            </>
+            </div>
           )}
         />
 
-        <button className="buttonForm" type="submit">
+        <button className="signin-submit" type="submit">
           Entrar
         </button>
 
-        <label className="labelSignin">
+        <p className="signin-footer">
           Não tem uma conta?
-          <strong>
-            <Link to="/signup">&nbsp;Registre-se</Link>
-          </strong>
-        </label>
+          <Link to="/signup">Registre-se</Link>
+        </p>
       </div>
     </form>
   );

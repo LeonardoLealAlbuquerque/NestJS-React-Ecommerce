@@ -1,0 +1,118 @@
+.checkout {
+  padding: 32px 20px 48px;
+}
+
+.checkout h1 {
+  color: var(--very-dark-blue);
+  margin-bottom: 24px;
+}
+
+.checkout-form {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.checkout-form fieldset {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0;
+  border: 1px solid var(--gray-blue);
+  border-radius: 12px;
+  padding: 20px;
+}
+
+.checkout-form legend {
+  padding: 0 8px;
+  color: var(--very-dark-blue);
+  font-weight: 800;
+}
+
+.checkout-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.checkout-field-wide {
+  grid-column: 1 / -1;
+}
+
+.checkout-field label {
+  color: var(--very-dark-blue);
+  font-weight: 700;
+}
+
+.checkout-field input {
+  min-height: 44px;
+  border: 1px solid var(--gray-blue);
+  border-radius: 8px;
+  padding: 10px 12px;
+  color: var(--very-dark-blue);
+  background: var(--white);
+}
+
+.checkout-field input:focus-visible,
+.checkout-submit:focus-visible {
+  outline: 3px solid var(--orange);
+  outline-offset: 3px;
+}
+
+.checkout-field input[aria-invalid="true"] {
+  border-color: hsl(0, 70%, 45%);
+}
+
+.checkout-error {
+  color: hsl(0, 70%, 40%);
+  font-size: 0.875rem;
+}
+
+.checkout-summary {
+  border: 1px solid var(--gray-blue);
+  border-radius: 12px;
+  padding: 20px;
+  background: var(--light-gray-blue);
+  position: sticky;
+  top: 24px;
+}
+
+.checkout-summary h2 {
+  margin-top: 0;
+  color: var(--very-dark-blue);
+}
+
+.checkout-submit {
+  width: 100%;
+  min-height: 48px;
+  border: none;
+  border-radius: 8px;
+  background: var(--orange);
+  color: var(--white);
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.checkout-submit:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+@media (max-width: 760px) {
+  .checkout-form {
+    grid-template-columns: 1fr;
+  }
+
+  .checkout-form fieldset {
+    grid-template-columns: 1fr;
+  }
+
+  .checkout-field-wide {
+    grid-column: auto;
+  }
+
+  .checkout-summary {
+    position: static;
+  }
+}

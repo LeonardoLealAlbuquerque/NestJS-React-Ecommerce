@@ -1,5 +1,6 @@
 .overlay {
   position: fixed;
+  z-index: 1000;
   left: 0;
   top: 0;
   background: var(--black);
@@ -10,6 +11,7 @@
 
 .overlayContent {
   position: fixed;
+  z-index: 1001;
   left: 50%;
   max-width: 500px;
   width: 100%;

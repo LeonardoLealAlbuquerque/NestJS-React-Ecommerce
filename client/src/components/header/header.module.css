@@ -1,5 +1,24 @@
 .header {
+  position: sticky;
+  top: 0;
+  z-index: 200;
   display: flex;
   flex-direction: column;
+  width: 100%;
+  background: var(--white);
   border-bottom: 1px solid var(--gray-blue);
+}
+
+.announcement {
+  margin: 0;
+  padding: 8px 16px;
+  background: var(--very-dark-blue);
+  color: var(--white);
+  text-align: center;
+  font-size: 0.85rem;
+  letter-spacing: 0.02em;
+}
+
+.inner {
+  width: 100%;
 }

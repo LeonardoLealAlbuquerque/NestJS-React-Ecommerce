@@ -1,14 +1,27 @@
-export interface IProduct {
+interface IProductBase {
+  id: string;
+  name: string;
+  createdBy: {
     id: string;
     name: string;
-    createdBy: string;
-    images: string[];
-    currentPrice: number;
-    fullPrice:number;
-    quantity: number;
-    discountPercentage: number;
-    brand: string;
-    description: string;
-    hasPromotion: boolean;
-
+  };
+  quantity: number;
+  brand: string;
+  createdAt: string;
+  updatedAt: string;
+  updatedBy?: {
+    id: string;
+    name: string;
+  };
+  description: string | null;
+  price: number;
+  currentPrice: number;
+  images: string[];
+  isActive: boolean;
 }
+
+export type IProduct = IProductBase &
+  (
+    | { hasPromotion: true; discountPercentage: number }
+    | { hasPromotion: false; discountPercentage?: never }
+  );

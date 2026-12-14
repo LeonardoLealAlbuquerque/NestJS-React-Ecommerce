@@ -1,0 +1,135 @@
+.order-confirmation {
+  min-height: 60vh;
+  display: grid;
+  place-items: center;
+  padding: 32px 20px 48px;
+}
+
+.confirmation-card {
+  width: min(680px, 100%);
+  border: 1px solid var(--gray-blue);
+  border-radius: 16px;
+  padding: 32px;
+  background: var(--white);
+  text-align: center;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 8%);
+}
+
+.confirmation-badge {
+  width: 64px;
+  height: 64px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--orange);
+  color: var(--white);
+  font-size: 2rem;
+  font-weight: 800;
+}
+
+.confirmation-badge-pending {
+  background: #8a6d1d;
+}
+
+.confirmation-badge-rejected,
+.confirmation-badge-cancelled {
+  background: #a23b3b;
+}
+
+.confirmation-badge-approved {
+  background: var(--orange);
+}
+
+.confirmation-card dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin: 24px 0;
+}
+
+.confirmation-card dl div {
+  border: 1px solid var(--gray-blue);
+  border-radius: 8px;
+  padding: 12px;
+}
+
+.confirmation-card dt {
+  color: var(--dark-gray-blue);
+}
+
+.confirmation-card dd {
+  margin: 6px 0 0;
+  color: var(--very-dark-blue);
+  font-weight: 800;
+}
+
+.confirmation-items {
+  list-style: none;
+  margin: 0 0 24px;
+  padding: 0;
+  text-align: left;
+}
+
+.confirmation-items li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--gray-blue);
+}
+
+.confirmation-link,
+.confirmation-error button {
+  display: inline-grid;
+  place-items: center;
+  min-height: 44px;
+  border: none;
+  border-radius: 8px;
+  background: var(--orange);
+  color: var(--white);
+  font-weight: 800;
+  padding: 0 20px;
+}
+
+.confirmation-error button {
+  cursor: pointer;
+}
+
+.confirmation-payment-action {
+  display: inline-grid;
+  place-items: center;
+  min-height: 44px;
+  border: none;
+  border-radius: 8px;
+  background: var(--orange);
+  color: var(--white);
+  font-weight: 800;
+  padding: 0 20px;
+  cursor: pointer;
+  margin: 0 8px 16px 0;
+}
+
+.confirmation-payment-action:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+.confirmation-payment-error {
+  color: #a23b3b;
+  margin: 0 0 16px;
+  font-weight: 700;
+}
+
+@media (max-width: 560px) {
+  .confirmation-card {
+    padding: 24px 16px;
+  }
+
+  .confirmation-card dl {
+    grid-template-columns: 1fr;
+  }
+
+  .confirmation-items li {
+    flex-direction: column;
+  }
+}

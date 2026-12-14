@@ -18,6 +18,7 @@ export default function Product() {
   const [product, setProduct] = useState<IProduct | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(Boolean(id));
+  const [requestAttempt, setRequestAttempt] = useState(0);
 
   useEffect(() => {
     if (!id) {
@@ -34,14 +35,14 @@ export default function Product() {
       try {
         const data = await getProductById(id);
         setProduct(data);
-      } catch (e) {
+      } catch {
         setError("Não foi possível carregar o produto.");
         setProduct(null);
       } finally {
         setLoading(false);
       }
     })();
-  }, [id]);
+  }, [id, requestAttempt]);
 
   const galleryImages =
     product?.images?.filter(Boolean).length ? product.images : undefined;
@@ -49,10 +50,15 @@ export default function Product() {
   return (
     <>
       {isLbShowing && width >= 1210 && <LightBox images={galleryImages} />}
-      {galleryImages && (
+      {(loading || error || product) && (
         <>
-          <ProductDisplay images={galleryImages} />
-          <ProductInfo product={product} loading={loading} error={error} />
+          {galleryImages && <ProductDisplay images={galleryImages} />}
+          <ProductInfo
+            product={product}
+            loading={loading}
+            error={error}
+            onRetry={() => setRequestAttempt((attempt) => attempt + 1)}
+          />
         </>
       )}
     </>

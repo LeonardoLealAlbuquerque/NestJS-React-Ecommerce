@@ -87,6 +87,22 @@
   align-self: center;
 }
 
+.productInfo button {
+  min-height: 44px;
+  padding: 10px 16px;
+  border: none;
+  border-radius: 8px;
+  background: var(--white);
+  font-size: 1.2rem;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.productInfo button:focus-visible {
+  outline: 3px solid var(--orange);
+  outline-offset: 3px;
+}
+
 .company {
   text-transform: uppercase;
   color: var(--orange);

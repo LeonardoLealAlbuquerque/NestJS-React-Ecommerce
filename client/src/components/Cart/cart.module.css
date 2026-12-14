@@ -9,6 +9,7 @@
   width: 40%;
   background: var(--gray-blue);
   display: flex;
+  justify-content: center;
   align-items: center;
   border-radius: 12px;
   overflow: hidden;
@@ -16,6 +17,17 @@
 
 .incBtn {
   padding: 25px 18px;
+}
+
+.incBtn:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.incBtn:focus-visible,
+.addToCartBtn:focus-visible {
+  outline: 3px solid var(--orange);
+  outline-offset: 3px;
 }
 
 .incBtn:hover {
@@ -47,6 +59,11 @@
 .addToCartBtn:hover {
   cursor: pointer;
   opacity: 80%;
+}
+
+.addToCartBtn:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
 }
 
 .cartIcon {

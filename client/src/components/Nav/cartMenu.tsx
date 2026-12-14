@@ -1,33 +1,52 @@
-import { useRef } from 'react';
-
-import useOnClickOutside from '../../hooks/useOnClickOutside';
+import { useNavigate } from "react-router-dom";
 
 import s from "./Nav.module.css";
-import CartMenuList from './cartMenuList';
+import CartMenuList from "./cartMenuList";
+import type { ICartItem } from "../../interfaces/ICartItem";
 
-export default function CartMenu({items, onShowCart}: any) {
-    const ref = useRef<HTMLDivElement>(null);
-    useOnClickOutside(ref, onShowCart);
+type CartMenuProps = {
+  items: ICartItem[];
+  onShowCart: () => void;
+};
 
-    let cartMenu;
-    if(items.length > 0) {
-        cartMenu = <CartMenuList />
-    } else {
-        cartMenu = <span className={s.empty}>Your cart is empty.</span>;
-    }
+export default function CartMenu({ items, onShowCart }: CartMenuProps) {
+  const navigate = useNavigate();
+
+  const cartMenu =
+    items.length > 0 ? (
+      <CartMenuList />
+    ) : (
+      <span className={s.empty}>Seu carrinho está vazio.</span>
+    );
 
   return (
-    <div className={s.cartMenuWrapper} ref={ref}>
-        <div className={`${s.cartMenuHeader} ${s.item}`}>Cart</div>
-        <div className={`${s.cartMenuContent} ${s.item}`}>
-            {cartMenu}
+    <div className={s.cartMenuWrapper} id="cart-menu">
+      <div className={`${s.cartMenuHeader} ${s.item}`}>Carrinho</div>
+      <div className={`${s.cartMenuContent} ${s.item}`}>{cartMenu}</div>
+      {items.length > 0 && (
+        <div className={s.cartMenuBtnWrapper}>
+          <button
+            className={`noBtn ${s.cartMenuBtn}`}
+            type="button"
+            onClick={() => {
+              onShowCart();
+              navigate("/checkout");
+            }}
+          >
+            Finalizar compra
+          </button>
+          <button
+            className={`noBtn ${s.cartMenuSecondary}`}
+            type="button"
+            onClick={() => {
+              onShowCart();
+              navigate("/home");
+            }}
+          >
+            Continuar comprando
+          </button>
         </div>
-        {
-            items.length > 0 && 
-            <div className={`${s.cartMenuBtnWrapper}`}>
-                <button className={`noBtn ${s.cartMenuBtn}`} type={`button`}>Checkout</button>
-            </div>
-        }
+      )}
     </div>
-  )
+  );
 }

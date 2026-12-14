@@ -3,16 +3,18 @@ import type { IProduct } from "../interfaces/IProduct";
 import { formatPrice } from "../utils/formatPrice";
 
 export default function ProductPricing({ item }: { item: IProduct }) {
-  const salePercent = `${Math.floor(item.discountPercentage)}%`;
+  const salePercent = item.hasPromotion
+    ? `${Math.floor(item.discountPercentage)}%`
+    : null;
 
   return (
     <div className={s.priceWrapper}>
       <div className={s.priceDiff}>
         <span className={s.price}> {formatPrice(item.currentPrice)}</span>
-        {item.hasPromotion && <span className={s.discount}>{salePercent}</span>}
+        {salePercent && <span className={s.discount}>{salePercent}</span>}
       </div>
       {item.hasPromotion && (
-        <span className={s.fullPrice}>{formatPrice(item.currentPrice)}</span>
+        <span className={s.fullPrice}>{formatPrice(item.price)}</span>
       )}
     </div>
   );
