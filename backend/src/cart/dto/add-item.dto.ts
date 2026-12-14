@@ -1,11 +1,12 @@
-import { IsNumber, IsUUID, Min } from "class-validator";
+import { IsInt, IsUUID, Min } from 'class-validator';
+import { Type } from 'class-transformer';
 
 export class AddItemDto {
+  @IsUUID()
+  readonly productId: string;
 
-    @IsUUID()
-    readonly productId: string;
-
-    @IsNumber()
-    @Min(1)
-    readonly quantity: number;
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  readonly quantity: number;
 }

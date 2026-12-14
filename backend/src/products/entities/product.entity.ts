@@ -1,6 +1,7 @@
 import { User } from 'src/user/entities/user.entity';
 import {
   Column,
+  Check,
   CreateDateColumn,
   Entity,
   JoinColumn,
@@ -11,6 +12,7 @@ import {
 } from 'typeorm';
 import { Promotion } from './promotion.entity';
 @Entity()
+@Check('CHK_product_quantity_non_negative', '"quantity" >= 0')
 export class Product {
   @PrimaryGeneratedColumn('uuid')
   id: string;

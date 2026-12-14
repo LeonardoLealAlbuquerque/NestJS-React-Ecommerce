@@ -23,14 +23,14 @@ export class Profile {
   @Column({nullable:false})
   name: string;
 
-  @Column({ nullable: false, unique: true })
-  cpf: string;
+  @Column({ nullable: true, unique: true })
+  cpf: string | null;
 
-  @Column({ type: 'date', nullable: false })
-  birthDate: Date;
+  @Column({ type: 'date', nullable: true })
+  birthDate: Date | null;
 
-  @Column({ nullable: false })
-  phone: string;
+  @Column({ nullable: true })
+  phone: string | null;
 
   @CreateDateColumn({ type: 'timestamp' })
   createdAt: Date;

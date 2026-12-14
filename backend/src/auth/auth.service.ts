@@ -42,7 +42,7 @@ export class AuthService {
     const accessTokenPromise = this.signJwtAsync<Partial<User>>(
       user.id,
       this.jwtConfiguration.jwtTtl,
-      { email: user.email },
+      { email: user.email, role: user.role },
     );
 
     const refreshTokenPromise = this.signJwtAsync(

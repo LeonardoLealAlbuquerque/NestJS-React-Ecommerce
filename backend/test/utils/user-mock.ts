@@ -33,6 +33,7 @@ export const makeUser = (overrides: Partial<User> = {}): User => ({
   id: overrides.id || 'uuid-123',
   name: 'John Doe',
   email: 'john@example.com',
+  avatarKey: null,
   password: 'hashedPassword123',
   role: UserRole.CUSTOMER,
   isActive: true,

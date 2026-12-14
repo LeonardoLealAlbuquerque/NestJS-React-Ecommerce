@@ -40,6 +40,9 @@ export class User {
   @Column()
   email: string;
 
+  @Column({ type: 'varchar', length: 255, nullable: true })
+  avatarKey: string | null;
+
   @MinLength(6)
   @Column()
   password: string;

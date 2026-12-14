@@ -1,3 +1,4 @@
+import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { Test, TestingModule } from '@nestjs/testing';
 import { UserService } from './user.service';
 import { Repository } from 'typeorm';
@@ -26,6 +27,7 @@ describe('UserService', () => {
           useValue: {
             save: jest.fn(),
             create: jest.fn(),
+            findOne: jest.fn(),
             findOneBy: jest.fn(),
             preload: jest.fn(),
             update: jest.fn(),
@@ -71,9 +73,10 @@ describe('UserService', () => {
       expect(repository.create).toHaveBeenCalledWith({
         name: createUserDto.name,
         email: createUserDto.email,
-        role: createUserDto.role,
-        isActive: createUserDto.isActive,
+        role: UserRole.CUSTOMER,
+        isActive: true,
         createdAt: createUserDto.createdAt,
+        createdBy: null,
         password: mockUser.password,
       });
       expect(repository.save).toHaveBeenCalledWith(mockUser);
@@ -106,6 +109,35 @@ describe('UserService', () => {
       const result = await service.findOne(userFounded.id);
 
       expect(result).toEqual(userFounded);
+    });
+
+    describe('findCurrentUser', () => {
+      it('returns only safe account and avatar fields for the authenticated user', async () => {
+        const currentUser = Object.assign(new User(), {
+          id: 'user-123',
+          name: 'Test User',
+          email: 'test@example.com',
+          avatarKey: 'user-123-avatar.jpg',
+        });
+        jest.spyOn(repository, 'findOne').mockResolvedValue(currentUser);
+
+        const result = await service.findCurrentUser(currentUser.id);
+
+        expect(repository.findOne).toHaveBeenCalledWith({
+          where: { id: currentUser.id },
+          select: { id: true, name: true, email: true, avatarKey: true },
+        });
+        expect(result).toEqual(currentUser);
+        expect(result).not.toHaveProperty('password');
+      });
+
+      it('throws when the authenticated user no longer exists', async () => {
+        jest.spyOn(repository, 'findOne').mockResolvedValue(null);
+
+        await expect(service.findCurrentUser('missing-user')).rejects.toThrow(
+          NotFoundException,
+        );
+      });
     });
 
     it('should return a founded person', async () => {

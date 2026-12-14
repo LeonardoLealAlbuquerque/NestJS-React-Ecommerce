@@ -5,11 +5,13 @@ export class CartItemResponseDto {
   price: number;
   quantity: number;
   subtotal: number;
+  image: string;
+  stock: number;
 }
 
 export class CartResponseDto {
   id: string;
   totalItems: number;
-  totalPrice: string;
+  totalPrice: string | null;
   items: CartItemResponseDto[];
 }

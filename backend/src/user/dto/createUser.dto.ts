@@ -35,7 +35,7 @@ export class CreateUserDto {
 
   @IsBoolean()
   @IsOptional()
-  readonly isActive: boolean;
+  readonly isActive?: boolean;
 
   @IsDateString()
   @IsOptional()

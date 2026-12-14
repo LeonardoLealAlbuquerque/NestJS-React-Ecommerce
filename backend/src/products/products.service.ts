@@ -9,17 +9,21 @@ import {
   Scope,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { FindOptionsWhere, ILike, Repository } from 'typeorm';
 import { Product } from './entities/product.entity';
 import { CreateProductDto } from './dto/createProduct.dto';
 import { TokenPayloadDto } from 'src/auth/dto/token-payload.dto';
-import { PaginatedProductsResponseDto, ResponseProductDto } from './dto/responseProduct.dto';
-import { PaginationDto } from 'src/common/dto/pagination.dto';
+import {
+  PaginatedProductsResponseDto,
+  ResponseProductDto,
+} from './dto/responseProduct.dto';
+import { ProductQueryDto } from './dto/product-query.dto';
 import { CreatePromotionDto } from './dto/createPromotion.dto';
 import { Promotion } from './entities/promotion.entity';
 import { CreateProductResponseDto } from './dto/createProductResponse.dto';
 import { ConfigType } from '@nestjs/config';
 import globalConfig from 'src/global-config/global.config';
+import { resolveImageUrl } from 'src/common/utils/resolve-image-url';
 
 @Injectable({ scope: Scope.DEFAULT })
 export class ProductsService {
@@ -30,23 +34,14 @@ export class ProductsService {
     private promotionRepository: Repository<Promotion>,
     @Inject(globalConfig.KEY)
     private readonly globalCfg: ConfigType<typeof globalConfig>,
-  ) { }
+  ) {}
 
   throwNotFoundError() {
     throw new NotFoundException('Produto não encontrado');
   }
 
   private resolveOneImageUrl(raw: string): string {
-    const trimmed = raw.trim();
-    if (!trimmed) return trimmed;
-    if (/^https?:\/\//i.test(trimmed) || trimmed.startsWith('data:')) {
-      return trimmed;
-    }
-    const fileName =
-      trimmed.includes('/') || trimmed.includes('\\')
-        ? path.basename(trimmed)
-        : trimmed;
-    return `${this.globalCfg.apiPublicUrl}/pictures/${fileName}`;
+    return resolveImageUrl(raw, this.globalCfg.apiPublicUrl);
   }
 
   private resolveImageUrls(images?: string[] | null): string[] {
@@ -71,10 +66,11 @@ export class ProductsService {
   private mapToResponse(product: Product): ResponseProductDto {
     const now = new Date();
 
-    const activePromotion = product.promotions?.find((p) =>
-      p.isActive &&
-      new Date(p.startDate) <= now &&
-      new Date(p.endDate) >= now,
+    const activePromotion = product.promotions?.find(
+      (p) =>
+        p.isActive &&
+        new Date(p.startDate) <= now &&
+        new Date(p.endDate) >= now,
     );
 
     const hasPromotion = !!activePromotion;
@@ -98,13 +94,20 @@ export class ProductsService {
       brand: product.brand,
       createdAt: product.createdAt,
       updatedAt: product.updatedAt,
-      updatedBy: product.updatedBy,
+      updatedBy: product.updatedBy
+        ? {
+            id: product.updatedBy.id,
+            name: product.updatedBy.name,
+          }
+        : undefined,
       description: product.description,
 
       price: Number(product.price),
       currentPrice: Number(currentPrice),
 
-      discountPercentage: activePromotion?.discountPercentage,
+      discountPercentage: activePromotion
+        ? Number(activePromotion.discountPercentage)
+        : undefined,
       hasPromotion,
 
       images: this.resolveImageUrls(product.images),
@@ -163,16 +166,35 @@ export class ProductsService {
   }
 
   async findAll(
-    paginationDto?: PaginationDto,
+    paginationDto?: ProductQueryDto,
   ): Promise<PaginatedProductsResponseDto> {
     const limit = paginationDto?.limit ?? 12;
-    const page = paginationDto?.page ?? 1;
+    const page =
+      paginationDto?.page ??
+      (paginationDto?.offset === undefined
+        ? 1
+        : Math.floor(paginationDto.offset / limit) + 1);
     const offset = paginationDto?.offset ?? (page - 1) * limit;
+    const search = paginationDto?.search?.trim();
+    const isActive = paginationDto?.isActive ?? true;
+    let where: FindOptionsWhere<Product> | FindOptionsWhere<Product>[] = {
+      isActive,
+    };
+    if (search) {
+      const term = `%${search.replace(/[\\%_]/g, '\\$&')}%`;
+      where = [
+        { isActive, name: ILike(term) },
+        { isActive, brand: ILike(term) },
+        { isActive, description: ILike(term) },
+      ];
+    }
 
     const [products, totalItems] = await this.productsRepository.findAndCount({
-      relations: ['promotions', 'createdBy'],
+      where,
+      relations: ['promotions', 'createdBy', 'updatedBy'],
       order: {
         createdAt: 'DESC',
+        id: 'ASC',
       },
       take: limit,
       skip: offset,
@@ -194,8 +216,8 @@ export class ProductsService {
 
   async findOne(id: string): Promise<ResponseProductDto> {
     const product = await this.productsRepository.findOne({
-      where: { id },
-      relations: ['promotions', 'createdBy'],
+      where: { id, isActive: true },
+      relations: ['promotions', 'createdBy', 'updatedBy'],
     });
 
     if (!product) {
@@ -205,8 +227,65 @@ export class ProductsService {
     return this.mapToResponse(product);
   }
 
-  async update(id: string, updateProductDto: UpdateProductDto, tokenPayload: TokenPayloadDto): Promise<CreateProductResponseDto> {
+  async findAllForAdmin(
+    paginationDto?: ProductQueryDto,
+  ): Promise<PaginatedProductsResponseDto> {
+    const limit = paginationDto?.limit ?? 12;
+    const page =
+      paginationDto?.page ??
+      (paginationDto?.offset === undefined
+        ? 1
+        : Math.floor(paginationDto.offset / limit) + 1);
+    const offset = paginationDto?.offset ?? (page - 1) * limit;
+    const search = paginationDto?.search?.trim();
+    let where: FindOptionsWhere<Product> | FindOptionsWhere<Product>[] = {};
+    if (search) {
+      const term = `%${search.replace(/[\\%_]/g, '\\$&')}%`;
+      where = [
+        { name: ILike(term) },
+        { brand: ILike(term) },
+        { description: ILike(term) },
+      ];
+    }
+    if (paginationDto?.isActive !== undefined) {
+      where = Array.isArray(where)
+        ? where.map((item) => ({ ...item, isActive: paginationDto.isActive }))
+        : { ...where, isActive: paginationDto.isActive };
+    }
+    const [products, totalItems] =
+      await this.productsRepository.findAndCount({
+        where,
+        relations: ['promotions', 'createdBy', 'updatedBy'],
+        order: { createdAt: 'DESC', id: 'ASC' },
+        take: limit,
+        skip: offset,
+      });
+    const totalPages = Math.max(1, Math.ceil(totalItems / limit));
+    return {
+      items: products.map((product) => this.mapToResponse(product)),
+      page,
+      limit,
+      totalItems,
+      totalPages,
+      hasNext: page < totalPages,
+      hasPrev: page > 1,
+    };
+  }
 
+  async findOneForAdmin(id: string): Promise<ResponseProductDto> {
+    const product = await this.productsRepository.findOne({
+      where: { id },
+      relations: ['promotions', 'createdBy', 'updatedBy'],
+    });
+    if (!product) this.throwNotFoundError();
+    return this.mapToResponse(product);
+  }
+
+  async update(
+    id: string,
+    updateProductDto: UpdateProductDto,
+    tokenPayload: TokenPayloadDto,
+  ): Promise<CreateProductResponseDto> {
     const product = await this.productsRepository.preload({
       id,
       ...updateProductDto,
@@ -224,7 +303,7 @@ export class ProductsService {
   async remove(id: string): Promise<ResponseProductDto> {
     const product = await this.findOne(id);
     if (!product) this.throwNotFoundError();
-    await this.productsRepository.delete(product.id)
+    await this.productsRepository.delete(product.id);
     return product;
   }
 
@@ -247,5 +326,4 @@ export class ProductsService {
 
     return this.promotionRepository.save(promotion);
   }
-
 }

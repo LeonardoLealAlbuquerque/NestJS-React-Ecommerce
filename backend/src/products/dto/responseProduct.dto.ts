@@ -1,5 +1,3 @@
-import { User } from "src/user/entities/user.entity";
-
 export class ResponseProductDto {
   id: string;
   name: string;
@@ -10,16 +8,16 @@ export class ResponseProductDto {
   quantity: number;
   brand: string;
   createdAt: Date;
-  updatedAt?: Date;
-  updatedBy?: User;
-  description: string;
-
+  updatedAt: Date;
+  updatedBy?: {
+    id: string;
+    name: string;
+  };
+  description: string | null;
   price: number;
   currentPrice: number;
-
   discountPercentage?: number;
-  hasPromotion?: boolean;
-
+  hasPromotion: boolean;
   images: string[];
   isActive: boolean;
 }

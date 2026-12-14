@@ -1,3 +1,4 @@
+import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { UserController } from './user.controller';
 import { CreateUserDto, UserRole } from './dto/createUser.dto';
 import { PaginationDto } from 'src/common/dto/pagination.dto';
@@ -15,13 +16,18 @@ import { User } from './entities/user.entity';
 describe('UserController', () => {
   let controller: UserController;
 
-  let userServiceMock: {
-    create: jest.Mock;
-    findAll: jest.Mock;
-    update: jest.Mock;
-    findOne: jest.Mock;
-    remove: jest.Mock;
-  };
+  let userServiceMock: jest.Mocked<
+    Pick<
+      UserService,
+      | 'create'
+      | 'findAll'
+      | 'update'
+      | 'findOne'
+      | 'remove'
+      | 'findCurrentUser'
+      | 'updateAvatar'
+    >
+  >;
 
   beforeEach(async () => {
     userServiceMock = {
@@ -30,6 +36,8 @@ describe('UserController', () => {
       findOne: jest.fn(),
       update: jest.fn(),
       remove: jest.fn(),
+      findCurrentUser: jest.fn(),
+      updateAvatar: jest.fn(),
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -52,15 +60,21 @@ describe('UserController', () => {
     it('should use UserService', async () => {
       const createUserDto = makeCreateUserDto();
       const expected = {
-        id: 1,
+        id: 'uuid-test',
         ...createUserDto,
+        createdAt: new Date(createUserDto.createdAt),
+        createdBy: 'creator-123',
+        profile: 'profile-123',
       };
 
       jest.spyOn(userServiceMock, 'create').mockResolvedValue(expected);
 
       const result = await controller.create(createUserDto);
 
-      expect(userServiceMock.create).toHaveBeenCalledWith(createUserDto);
+      expect(userServiceMock.create).toHaveBeenCalledWith(
+        createUserDto,
+        undefined,
+      );
       expect(result).toEqual(expected);
     });
   });
@@ -88,34 +102,68 @@ describe('UserController', () => {
       expect(userServiceMock.findOne).toHaveBeenCalledWith(argument);
       expect(result).toEqual(userMock);
     });
+
+    describe('findCurrentUser', () => {
+      it('resolves the account from the authenticated user id', async () => {
+        const tokenPayload = {
+          sub: 'user-123',
+          email: '',
+          iat: 0,
+          exp: 0,
+          aud: '',
+          iss: '',
+        };
+        const expected = {
+          id: tokenPayload.sub,
+          name: 'Test User',
+          email: 'test@example.com',
+          avatarKey: null,
+        };
+        jest
+          .spyOn(userServiceMock, 'findCurrentUser')
+          .mockResolvedValue(expected);
+
+        const result = await controller.findCurrentUser(tokenPayload);
+
+        expect(userServiceMock.findCurrentUser).toHaveBeenCalledWith(
+          tokenPayload.sub,
+        );
+        expect(result).toEqual(expected);
+      });
+    });
   });
 
   describe('update', () => {
     it('should use the right arguments', async () => {
       const id = 'uuid-test';
-      const mockUser: UpdateUserDto = makeUpdateUserDto({
+      const updateDto: UpdateUserDto = makeUpdateUserDto({
         name: 'Quincy Sharp',
+      });
+      const expectedUser = makeUser({
+        id,
+        name: updateDto.name,
+        email: updateDto.email,
       });
 
       const tokenPayload = {
         sub: id,
-        email: mockUser.email,
+        email: updateDto.email,
         iat: 0,
         exp: 0,
         aud: '',
         iss: '',
       };
 
-      jest.spyOn(userServiceMock, 'update').mockResolvedValue(mockUser);
-      const result = await controller.update(id, mockUser, tokenPayload);
+      jest.spyOn(userServiceMock, 'update').mockResolvedValue(expectedUser);
+      const result = await controller.update(id, updateDto, tokenPayload);
 
       expect(userServiceMock.update).toHaveBeenCalledWith(
         id,
-        mockUser,
+        updateDto,
         tokenPayload,
       );
 
-      expect(result).toEqual(mockUser);
+      expect(result).toEqual(expectedUser);
     });
   });
 
@@ -137,9 +185,14 @@ describe('UserController', () => {
 
       const result = await controller.remove(tokenPayload.sub, tokenPayload);
 
-      expect(userServiceMock.remove).toHaveBeenCalledWith(userMock, tokenPayload);
+      expect(userServiceMock.remove).toHaveBeenCalledWith(
+        tokenPayload.sub,
+        tokenPayload,
+      );
 
-      expect(result).toEqual(userMock);
+      expect(result).toEqual({
+        message: `Usuário com ID ${tokenPayload.sub} apagado.`,
+      });
     });
   });
 });

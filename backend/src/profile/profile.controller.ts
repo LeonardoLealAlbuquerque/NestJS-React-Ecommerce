@@ -19,6 +19,9 @@ import { PaginationDto } from 'src/common/dto/pagination.dto';
 import { ApiBearerAuth } from '@nestjs/swagger';
 import { TokenPayloadParam } from 'src/auth/params/token-payload.param';
 import { TokenPayloadDto } from 'src/auth/dto/token-payload.dto';
+import { Roles } from 'src/auth/decorators/roles.decorator';
+import { RolesGuard } from 'src/auth/guards/roles.guard';
+import { UserRole } from 'src/user/entities/user.entity';
 
 @ApiBearerAuth()
 @UseGuards(AuthTokenGuard)
@@ -27,10 +30,15 @@ export class ProfileController {
   constructor(private readonly profileService: ProfileService) { }
 
   @Post()
-  create(@Body() createProfileDto: CreateProfileDto) {
-    return this.profileService.create(createProfileDto);
+  create(
+    @Body() createProfileDto: CreateProfileDto,
+    @TokenPayloadParam() token?: TokenPayloadDto,
+  ) {
+    return this.profileService.create(createProfileDto, token);
   }
 
+  @UseGuards(RolesGuard)
+  @Roles(UserRole.ADMIN)
   @Get()
   findAll(@Query() paginationDto: PaginationDto) {
     return this.profileService.findAll(paginationDto);
@@ -50,20 +58,29 @@ export class ProfileController {
   }
 
   @Get(':id')
-  findOne(@Param('id', ParseUUIDPipe) id: string) {
-    return this.profileService.findOne(id);
+  findOne(
+    @Param('id', ParseUUIDPipe) id: string,
+    @TokenPayloadParam() token?: TokenPayloadDto,
+  ) {
+    return token
+      ? this.profileService.findOne(id, token)
+      : this.profileService.findOne(id);
   }
 
   @Patch(':id')
   update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() updateProfileDto: UpdateProfileDto,
+    @TokenPayloadParam() token?: TokenPayloadDto,
   ) {
-    return this.profileService.update(id, updateProfileDto);
+    return this.profileService.update(id, updateProfileDto, token);
   }
 
   @Delete(':id')
-  remove(@Param('id', ParseUUIDPipe) id: string) {
-    return this.profileService.remove(id);
+  remove(
+    @Param('id', ParseUUIDPipe) id: string,
+    @TokenPayloadParam() token?: TokenPayloadDto,
+  ) {
+    return this.profileService.remove(id, token);
   }
 }

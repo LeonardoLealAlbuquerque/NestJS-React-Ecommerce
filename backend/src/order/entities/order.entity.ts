@@ -1,10 +1,22 @@
-import { User } from "src/user/entities/user.entity";
-import { Column, CreateDateColumn, Entity, JoinColumn, ManyToOne, OneToMany, PrimaryGeneratedColumn, UpdateDateColumn } from "typeorm";
-import { OrderItem } from "./orderItem.entity";
+import { User } from 'src/user/entities/user.entity';
+import {
+  Column,
+  CreateDateColumn,
+  Entity,
+  JoinColumn,
+  ManyToOne,
+  OneToMany,
+  Index,
+  PrimaryGeneratedColumn,
+  UpdateDateColumn,
+} from 'typeorm';
+import { OrderItem } from './orderItem.entity';
+import { AddressDto } from 'src/profile/dto/address.dto';
+import { PaymentAttempt } from 'src/payments/entities/payment-attempt.entity';
 
 export enum OrderStatus {
-  PENDING = 'PENDING',    
-  PAID = 'PAID',    
+  PENDING = 'PENDING',
+  PAID = 'PAID',
   PROCESSING = 'PROCESSING',
   SHIPPED = 'SHIPPED',
   DELIVERED = 'DELIVERED',
@@ -12,32 +24,39 @@ export enum OrderStatus {
 }
 
 @Entity('orders')
-export class Order{
-    @PrimaryGeneratedColumn('uuid')
-    id: string;
+@Index(['userId', 'idempotencyKey'], { unique: true })
+export class Order {
+  @PrimaryGeneratedColumn('uuid')
+  id: string;
 
-    @ManyToOne(() => User, {eager: true})
-    @JoinColumn({name: 'userId'})
-    user: User;
+  @ManyToOne(() => User, { eager: true })
+  @JoinColumn({ name: 'userId' })
+  user: User;
 
-    @Column()
-    userId: string;
-    
-    @Column({type: 'enum', enum: OrderStatus, default: OrderStatus.PENDING})
-    status: OrderStatus;
+  @Column()
+  userId: string;
 
-    @Column({ type: 'decimal', nullable: true })
-    total: number;
+  @Column({ type: 'varchar', length: 128, nullable: true })
+  idempotencyKey: string | null;
 
-    @Column({ type: 'jsonb', nullable: true})
-    shippingAddress: Record<string, any>;
+  @Column({ type: 'enum', enum: OrderStatus, default: OrderStatus.PENDING })
+  status: OrderStatus;
 
-    @OneToMany(() => OrderItem, (item) => item.order, { cascade: true})
-    items: OrderItem[];
+  @Column({ type: 'decimal', nullable: true })
+  total: number;
 
-    @CreateDateColumn()
-    createdAt: Date;
+  @Column({ type: 'jsonb', nullable: true })
+  shippingAddress: AddressDto | null;
 
-    @UpdateDateColumn()
-    updatedAt: Date;
+  @OneToMany(() => OrderItem, (item) => item.order, { cascade: true })
+  items: OrderItem[];
+
+  @OneToMany(() => PaymentAttempt, (paymentAttempt) => paymentAttempt.order)
+  paymentAttempts: PaymentAttempt[];
+
+  @CreateDateColumn()
+  createdAt: Date;
+
+  @UpdateDateColumn()
+  updatedAt: Date;
 }

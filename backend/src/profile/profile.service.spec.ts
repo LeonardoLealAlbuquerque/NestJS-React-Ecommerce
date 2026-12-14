@@ -1,14 +1,17 @@
+import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { Test, TestingModule } from '@nestjs/testing';
 import { ProfileService } from './profile.service';
 import { Profile } from './entities/profile.entity';
-import { Repository } from 'typeorm';
+import { DataSource, Repository } from 'typeorm';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { makeCreateProfileDto, makeProfile, makeUpdateProfileDto } from '../../test/utils/profile-mock';
 import { NotFoundException } from '@nestjs/common/exceptions';
+import { User } from 'src/user/entities/user.entity';
 
 describe('ProfileService', () => {
   let service: ProfileService;
   let repository: Repository<Profile>;
+  let usersRepository: Repository<User>;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -20,6 +23,7 @@ describe('ProfileService', () => {
             save: jest.fn(),
             create: jest.fn(),
             find: jest.fn(),
+            findOne: jest.fn(),
             findOneBy: jest.fn(),
             preload: jest.fn(),
             update: jest.fn(),
@@ -27,11 +31,23 @@ describe('ProfileService', () => {
             delete: jest.fn()
           },
         },
+        {
+          provide: getRepositoryToken(User),
+          useValue: {
+            findOne: jest.fn(),
+            update: jest.fn(),
+          },
+        },
+        {
+          provide: DataSource,
+          useValue: { transaction: jest.fn() },
+        },
       ],
     }).compile();
 
     service = module.get<ProfileService>(ProfileService);
     repository = module.get<Repository<Profile>>(getRepositoryToken(Profile));
+    usersRepository = module.get<Repository<User>>(getRepositoryToken(User));
   });
 
   it('should be defined', () => {
@@ -51,6 +67,11 @@ describe('ProfileService', () => {
       expect(repository.create).toHaveBeenCalledWith(
           expect.objectContaining({
             ...createProfileDto,
+            emergencyContact: {
+              name: createProfileDto.emergencyContact?.name,
+              phone: createProfileDto.emergencyContact?.telephone,
+              relationship: createProfileDto.emergencyContact?.kinship,
+            },
             user: { id: createProfileDto.userId },
           }),
         );
@@ -84,6 +105,56 @@ describe('ProfileService', () => {
         await expect(service.findOne(profileId)).rejects.toThrow(NotFoundException)
     });
   })
+
+  describe('findOneByUser', () => {
+    it('creates an empty profile the first time a user opens the account page', async () => {
+      const user = { id: 'user-123', name: 'Test User' };
+      const profile = makeProfile({
+        name: user.name,
+        cpf: null,
+        birthDate: null,
+        phone: null,
+      });
+      jest.spyOn(repository, 'findOne').mockResolvedValue(null);
+      jest
+        .spyOn(usersRepository, 'findOne')
+        .mockResolvedValue(Object.assign(new User(), user));
+      jest.spyOn(repository, 'create').mockReturnValue(profile);
+      jest.spyOn(repository, 'save').mockResolvedValue(profile);
+
+      const result = await service.findOneByUser(user.id);
+
+      expect(repository.create).toHaveBeenCalledWith({
+        user: { id: user.id },
+        name: user.name,
+        cpf: null,
+        birthDate: null,
+        phone: null,
+        createdBy: user.id,
+      });
+      expect(result).toBe(profile);
+    });
+
+    it('reuses an existing profile without querying the user', async () => {
+      const profile = makeProfile();
+      jest.spyOn(repository, 'findOne').mockResolvedValue(profile);
+
+      const result = await service.findOneByUser('user-123');
+
+      expect(result).toBe(profile);
+      expect(usersRepository.findOne).not.toHaveBeenCalled();
+      expect(repository.save).not.toHaveBeenCalled();
+    });
+
+    it('rejects profile creation when the authenticated user does not exist', async () => {
+      jest.spyOn(repository, 'findOne').mockResolvedValue(null);
+      jest.spyOn(usersRepository, 'findOne').mockResolvedValue(null);
+
+      await expect(service.findOneByUser('missing-user')).rejects.toThrow(
+        NotFoundException,
+      );
+    });
+  });
 
   describe('update', ()=>{
     it('should update a profile', async()=>{

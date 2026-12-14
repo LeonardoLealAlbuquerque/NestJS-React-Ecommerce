@@ -26,9 +26,16 @@ export const makeCreateProfileDto = (
 export const makeUpdateProfileDto = (
   overrides: Partial<UpdateProfileDto> = {},
 ): UpdateProfileDto => ({
-  ...makeCreateProfileDto(),
-  updatedBy: 'uuid-updated',
-  updatedAt: new Date().toISOString(),
+  name: 'John Doe',
+  cpf: '12345678901',
+  birthDate: new Date('1990-01-01').toISOString(),
+  phone: '11999999999',
+  address: makeAddress(),
+  emergencyContact: {
+    name: 'Jane Doe',
+    phone: '11888888888',
+    relationship: 'Sister',
+  },
   ...overrides,
 });
 
@@ -50,8 +57,8 @@ export const makeProfile = (overrides: Partial<Profile> = {}): Profile => ({
   phone: '11999999999',
   emergencyContact:{
     name: 'Jane Doe',
-    telephone: '11888888888',
-    kinship: 'Sister',
+    phone: '11888888888',
+    relationship: 'Sister',
   },
   address: makeAddress(),
   cpf: '12345678901',

@@ -15,29 +15,45 @@ import {
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
+import { ApiBearerAuth } from '@nestjs/swagger';
 import { ProductsService } from './products.service';
 import { AuthTokenGuard } from 'src/auth/guards/auth-token.guard';
 import { CreateProductDto } from './dto/createProduct.dto';
 import { UpdateProductDto } from './dto/updateProduct.dto';
-import { PaginationDto } from 'src/common/dto/pagination.dto';
+import { ProductQueryDto } from './dto/product-query.dto';
 import { TokenPayloadParam } from 'src/auth/params/token-payload.param';
 import { TokenPayloadDto } from 'src/auth/dto/token-payload.dto';
 import { FilesInterceptor } from '@nestjs/platform-express';
-import { ApiBearerAuth } from '@nestjs/swagger';
 import { CreatePromotionDto } from './dto/createPromotion.dto';
+import { Roles } from 'src/auth/decorators/roles.decorator';
+import { RolesGuard } from 'src/auth/guards/roles.guard';
+import { UserRole } from 'src/user/entities/user.entity';
 
-@UseGuards(AuthTokenGuard)
-@ApiBearerAuth()
-@Controller('products')
+@Controller('api/v1/products')
 export class ProductsController {
-  constructor(private readonly productsService: ProductsService) { }
+  constructor(private readonly productsService: ProductsService) {}
+
   @HttpCode(HttpStatus.OK)
   @Get()
-  findAll(@Query() pagination: PaginationDto) {
-    const limit = pagination.limit ?? 12;
-    const page = pagination.page ?? 1;
-    const offset = pagination.offset ?? (page - 1) * limit;
-    return this.productsService.findAll({ limit, offset, page });
+  findAll(@Query() query: ProductQueryDto) {
+    query.isActive = true;
+    return this.productsService.findAll(query);
+  }
+
+  @Get('admin')
+  @UseGuards(AuthTokenGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
+  @ApiBearerAuth()
+  findAllAdmin(@Query() query: ProductQueryDto) {
+    return this.productsService.findAllForAdmin(query);
+  }
+
+  @Get('admin/:id')
+  @UseGuards(AuthTokenGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
+  @ApiBearerAuth()
+  findOneAdmin(@Param('id', ParseUUIDPipe) id: string) {
+    return this.productsService.findOneForAdmin(id);
   }
 
   @Get(':id')
@@ -46,6 +62,9 @@ export class ProductsController {
   }
 
   @UseInterceptors(FilesInterceptor('files', 6))
+  @UseGuards(AuthTokenGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
+  @ApiBearerAuth()
   @Post()
   create(
     @Body() createProductDto: CreateProductDto,
@@ -68,6 +87,9 @@ export class ProductsController {
   }
 
   @Patch(':id')
+  @UseGuards(AuthTokenGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
+  @ApiBearerAuth()
   update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() updateProductDto: UpdateProductDto,
@@ -77,11 +99,17 @@ export class ProductsController {
   }
 
   @Delete(':id')
+  @UseGuards(AuthTokenGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
+  @ApiBearerAuth()
   async remove(@Param('id', ParseUUIDPipe) id: string) {
     await this.productsService.remove(id);
   }
 
   @Post(':id/promotion')
+  @UseGuards(AuthTokenGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
+  @ApiBearerAuth()
   createPromotion(
     @Param('id', ParseUUIDPipe) productId: string,
     @Body() createPromotionDto: CreatePromotionDto,

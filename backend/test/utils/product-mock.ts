@@ -10,15 +10,11 @@ export const makeCreateProductDto = (overrides: Partial<CreateProductDto> = {}):
   description: 'A simple mock product for testing.',
   price: 99.99,
   isActive: true,
-  createdBy: 'uuid-creator',
-  createdAt: new Date().toISOString(),
   ...overrides,
 })
 
 export const makeUpdateProductDto = (overrides: Partial<UpdateProductDto> = {}): UpdateProductDto =>({
   ...makeCreateProductDto(),
-  updatedBy: 'uuid-updated',
-  updatedAt: new Date().toISOString(),
   ...overrides,
 })
 
@@ -47,4 +43,5 @@ export const makeProduct = (overrides: Partial<Product> = {}): Product =>({
   createdAt: new Date(),
   updatedAt: new Date(),
   ...overrides,
+  promotions: overrides.promotions ?? [],
 })

@@ -13,6 +13,9 @@ import globalConfig from 'src/global-config/global.config';
 import { GlobalConfigModule } from 'src/global-config/global-config.module';
 import { OrdersModule } from 'src/order/orders.module';
 import { CartModule } from 'src/cart/cart.module';
+import { PaymentsModule } from 'src/payments/payments.module';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { APP_GUARD } from '@nestjs/core';
 
 @Module({
   imports: [
@@ -43,11 +46,24 @@ import { CartModule } from 'src/cart/cart.module';
     ProfileModule,
     UserModule,
     CartModule,
+    PaymentsModule,
     OrdersModule,
     GlobalConfigModule,
     AuthModule,
+    ThrottlerModule.forRoot([
+      {
+        ttl: Number(process.env.RATE_LIMIT_TTL_MS ?? '60000'),
+        limit: Number(process.env.RATE_LIMIT_REQUESTS ?? '100'),
+      },
+    ]),
   ],
   controllers: [AppController],
-  providers: [AppService],
+  providers: [
+    AppService,
+    {
+      provide: APP_GUARD,
+      useClass: ThrottlerGuard,
+    },
+  ],
 })
 export class AppModule { }

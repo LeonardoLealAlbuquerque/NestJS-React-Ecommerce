@@ -34,6 +34,25 @@ $ yarn install
 
 ## Compile and run the project
 
+### Setup
+
+```bash
+cp .env.example .env
+cd backend
+yarn install
+DATABASE_SYNCHRONIZE=0 yarn migration:run
+yarn start:dev
+```
+
+The React client is started from a separate terminal:
+
+```bash
+cd client
+yarn install
+cp .env.example .env
+yarn dev
+```
+
 ```bash
 # development
 $ yarn run start
@@ -57,6 +76,125 @@ $ yarn run test:e2e
 # test coverage
 $ yarn run test:cov
 ```
+
+## Database setup
+
+The single initial PostgreSQL migration creates the current tables, relations,
+indexes, and constraints without inserting demo users or products. Set
+`DATABASE_SYNCHRONIZE=0` before applying it to a new, empty database. Do not run
+it against a database whose schema is already managed by TypeORM synchronization.
+
+```bash
+# Create the current schema
+yarn migration:run
+
+# Check migration status
+yarn migration:show
+```
+
+## Validation and API errors
+
+Request bodies and query parameters are validated globally: unknown fields are
+rejected, valid values are transformed to their DTO types, and validation
+failures use the same error envelope as other HTTP errors:
+
+```json
+{
+  "statusCode": 400,
+  "message": ["name must be longer than or equal to 3 characters"],
+  "error": "Bad Request"
+}
+```
+
+Unexpected server errors return a generic `500` message; their details are
+written to the backend log rather than exposed in the response.
+
+Production deployments must set `JWT_SECRET`, `CORS_ORIGINS`, database variables,
+and `DATABASE_SYNCHRONIZE=0`. `CORS_ORIGINS` accepts a comma-separated list of
+allowed frontend origins. API rate limits default to 100 requests per 60 seconds
+and can be changed with `RATE_LIMIT_REQUESTS` and `RATE_LIMIT_TTL_MS`.
+
+## Mercado Pago Checkout Pro sandbox
+
+Payment credentials remain only in the backend environment. Copy
+`backend/.env.example` to `backend/.env`, but replace placeholders locally:
+
+```dotenv
+MERCADO_PAGO_MODE=sandbox
+MERCADO_PAGO_ACCESS_TOKEN=TEST-your-test-access-token
+MERCADO_PAGO_WEBHOOK_SECRET=replace-with-your-webhook-secret
+API_PUBLIC_URL=https://api.example.test
+CLIENT_PUBLIC_URL=http://localhost:5173
+```
+
+The backend rejects modes other than `sandbox`, refuses live access tokens, and
+does not expose these secrets through API responses or the React bundle.
+
+The backend automatically allows `CLIENT_PUBLIC_URL` for credentialed browser
+requests. Use `CORS_ORIGINS` for any additional comma-separated frontend
+origins; development also allows `http://localhost:5173`. The Vite dev server
+reads `CLIENT_PUBLIC_URL` from this backend environment file to allow its host,
+so restart both servers after changing the tunnel URL.
+
+The relevant endpoints are:
+
+- `POST /api/v1/orders/:id/payment-preference`: authenticated; creates or reuses
+  the sandbox preference for an order owned by the token subject.
+- `POST /api/v1/payments/mercado-pago/webhook`: public notification endpoint;
+  validates `x-signature`/`x-request-id` and consults the payment on Mercado Pago.
+
+For a local webhook, expose the backend through an HTTPS tunnel and set
+`API_PUBLIC_URL` to its public URL. Register:
+
+```text
+{API_PUBLIC_URL}/api/v1/payments/mercado-pago/webhook
+```
+
+Do not register a production endpoint or use a production access token while
+validating this MVP.
+
+### Manual test flow
+
+1. Use Mercado Pago test accounts and test payment data.
+2. Create an order through the application.
+3. Confirm that the preference response contains `init_point`. The integration
+   uses test credentials; do not substitute `sandbox_init_point` for this
+   Checkout Pro test flow.
+4. Open the checkout in a private browser window and use the test buyer account
+   associated with the application and test payment data. Do not use a
+   production account or real card.
+5. Refresh or reopen the order confirmation page. Browser return parameters are
+   not authoritative.
+6. Wait for the signed webhook. A confirmed approved payment changes the order
+   to `PAID`; rejected, pending, and cancelled states do not.
+7. Repeat the webhook or retry the preference. The implementation must remain
+   idempotent and must not create another order.
+
+Do not execute real-card or production payments while validating this feature.
+Run the external-provider suite without credentials:
+
+```bash
+yarn test payments/mercado-pago.client.spec.ts
+yarn test payments/payments.service.spec.ts
+yarn test:e2e
+```
+
+## Product catalog
+
+The public catalog endpoint is `GET /api/v1/products`. It accepts `page`
+(default `1`), `limit` (default `12`, maximum `100`), an optional `search` term
+(name, brand, or description), and `isActive` (`true` by default; set `false`
+to query inactive products). For example:
+
+```text
+GET /api/v1/products?search=headphones&page=1&limit=12
+```
+
+The response contains the paginated `items` and page metadata. Product
+creation, editing, deletion, and promotion routes still require authentication.
+
+To retrieve one product, use `GET /api/v1/products/:id`. Only active products
+are returned; unknown or inactive identifiers return `404 Not Found`.
 
 ## Deployment
 
