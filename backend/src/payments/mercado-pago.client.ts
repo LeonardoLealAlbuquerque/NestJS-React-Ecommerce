@@ -48,7 +48,7 @@ export class MercadoPagoClient {
     private readonly mercadoPagoConfig: ConfigType<
       typeof globalConfig
     >['payments']['mercadoPago'],
-  ) {}
+  ) { }
 
   async createPreference(
     input: CreateMercadoPagoPreferenceInput,
@@ -67,7 +67,6 @@ export class MercadoPagoClient {
         expires: true,
         expiration_date_from: new Date().toISOString(),
         expiration_date_to: input.expiresAt.toISOString(),
-        notification_url: input.notificationUrl,
         back_urls: {
           success: input.backUrls.success,
           pending: input.backUrls.pending,
@@ -78,8 +77,7 @@ export class MercadoPagoClient {
       },
       requestOptions: { idempotencyKey: input.idempotencyKey },
     });
-
-    if (!response.id || !response.sandbox_init_point) {
+    if (!response.id || !response.init_point) {
       throw new ServiceUnavailableException(
         'Mercado Pago did not return a valid checkout preference',
       );
@@ -87,7 +85,7 @@ export class MercadoPagoClient {
 
     return {
       preferenceId: response.id,
-      checkoutUrl: response.sandbox_init_point,
+      checkoutUrl: response.init_point,
     };
   }
 
@@ -128,6 +126,15 @@ export class MercadoPagoClient {
 
   private createSdkConfig(): MercadoPagoConfig {
     const accessToken = this.mercadoPagoConfig.accessToken;
+    console.log({
+      mercadoPagoMode: this.mercadoPagoConfig.mode,
+      tokenConfigured: Boolean(accessToken),
+      tokenType: accessToken?.startsWith('TEST-')
+        ? 'TEST'
+        : accessToken?.startsWith('APP_USR-')
+          ? 'PRODUCTION'
+          : 'UNKNOWN',
+    });
     if (!accessToken) {
       throw new ServiceUnavailableException(
         'Mercado Pago access token is not configured',
